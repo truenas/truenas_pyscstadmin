@@ -12,6 +12,7 @@ import logging
 from scstadmin.writers.device_writer import DeviceWriter
 from scstadmin.writers.target_writer import TargetWriter
 from scstadmin.writers.group_writer import GroupWriter
+from scstadmin.writers.utils import attrs_config_differs
 from scstadmin.sysfs import SCSTSysfs
 from scstadmin.exceptions import SCSTError
 from scstadmin.config import ConfigAction
@@ -971,21 +972,21 @@ class TestTargetWriter:
             "iscsi",
             "iqn.2023-01.example.com:test",
             "IncomingUser",
-            "user1 secret123",
+            "**REDACTED**",
         )
         mock_logger.debug.assert_any_call(
             "Setting target mgmt attribute %s/%s.%s = %s",
             "iscsi",
             "iqn.2023-01.example.com:test",
             "IncomingUser",
-            "user2 secret456",
+            "**REDACTED**",
         )
         mock_logger.debug.assert_any_call(
             "Setting target mgmt attribute %s/%s.%s = %s",
             "iscsi",
             "iqn.2023-01.example.com:test",
             "OutgoingUser",
-            "outuser outpass",
+            "**REDACTED**",
         )
 
     def test_set_target_attributes_direct_sysfs(
@@ -1143,7 +1144,7 @@ class TestTargetWriter:
         assert actual_call[0][1] == "iscsi"
         assert actual_call[0][2] == "iqn.2023-01.example.com:test"
         assert actual_call[0][3] == "IncomingUser"
-        assert actual_call[0][4] == "user secret"
+        assert actual_call[0][4] == "**REDACTED**"
         assert isinstance(actual_call[0][5], SCSTError)
         assert str(actual_call[0][5]) == "Management interface error"
 
@@ -1387,8 +1388,8 @@ class TestTargetWriter:
         mock_logger.debug.assert_any_call(
             "Target attribute '%s' needs update: current='%s' -> desired='%s'",
             "IncomingUser",
-            "olduser oldsecret",
-            "newuser newsecret",
+            "**REDACTED**",
+            "**REDACTED**",
         )
         mock_logger.debug.assert_any_call(
             "Target attribute '%s' needs update: current='%s' -> desired='%s'",
@@ -3652,3 +3653,14 @@ class TestGroupWriter:
         mock_logger.debug.assert_any_call(
             "Added device %s to device group %s", "disk3", "new_group"
         )
+
+
+def test_attrs_config_differs_redacts_chap_secret(caplog):
+    with caplog.at_level(logging.DEBUG, logger="scstadmin.writers.utils"):
+        assert attrs_config_differs(
+            {"IncomingUser": "newuser newsecret123"},
+            {"IncomingUser": "olduser oldsecret123"},
+            entity_type="Target",
+        )
+    assert "current='**REDACTED**', desired='**REDACTED**'" in caplog.text
+    assert "secret123" not in caplog.text
