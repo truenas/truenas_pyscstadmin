@@ -22,6 +22,7 @@ from typing import List
 
 from .constants import SCSTConstants
 from .exceptions import SCSTError
+from .redact import redact_text, redact_value
 
 
 class SCSTSysfs:
@@ -89,14 +90,15 @@ class SCSTSysfs:
         """
         try:
             if not os.path.exists(path):
-                raise SCSTError(f"Sysfs path does not exist: {path}")
+                raise SCSTError(f"Sysfs path does not exist: {redact_text(path)}")
 
             if not os.access(path, os.W_OK):
-                raise SCSTError(f"No write permission for: {path}")
+                raise SCSTError(f"No write permission for: {redact_text(path)}")
 
             # Clean up data representation for logging
-            data_repr = repr(data) if "\n" in data or not data.strip() else data
-            self.logger.debug("Writing %s to %s", data_repr, path)
+            data_repr = redact_value(path, redact_text(data))
+            data_repr = repr(data_repr) if "\n" in data or not data.strip() else data_repr
+            self.logger.debug("Writing %s to %s", data_repr, redact_text(path))
 
             with open(path, "w") as f:
                 f.write(data)
@@ -109,7 +111,7 @@ class SCSTSysfs:
             return True
 
         except PermissionError:
-            raise SCSTError(f"Permission denied writing to {path}")
+            raise SCSTError(f"Permission denied writing to {redact_text(path)}")
         except OSError as e:
             if (
                 e.errno == SCSTConstants.EAGAIN_ERRNO
@@ -117,7 +119,7 @@ class SCSTSysfs:
                 if check_result:
                     return self._wait_for_completion()
                 return True
-            raise SCSTError(f"Error writing to {path}: {e}")
+            raise SCSTError(f"Error writing to {redact_text(path)}: {redact_text(str(e))}")
 
     def read_sysfs(self, path: str) -> str:
         """Read data from a sysfs file with error handling.

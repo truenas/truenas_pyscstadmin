@@ -7,6 +7,7 @@ import logging
 from typing import Dict, Set, Optional
 
 from ..constants import SCSTConstants
+from ..redact import redact_text, redact_value
 
 logger = logging.getLogger("scstadmin.writers.utils")
 
@@ -71,7 +72,8 @@ def attrs_config_differs(
 
         if current_value != desired_value:
             logger.debug(
-                f"{entity_type} attribute '{attr}' differs: current='{current_value}', desired='{desired_value}'"
+                f"{entity_type} attribute '{redact_text(attr)}' differs: "
+                f"current='{redact_value(attr, current_value)}', desired='{redact_value(attr, desired_value)}'"
             )
             return True
 
