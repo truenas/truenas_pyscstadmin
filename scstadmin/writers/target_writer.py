@@ -14,6 +14,7 @@ from typing import Dict, Any, Optional, TYPE_CHECKING
 from ..sysfs import SCSTSysfs
 from ..exceptions import SCSTError
 from ..constants import SCSTConstants
+from ..redact import redact_text, redact_value
 from .utils import attrs_config_differs, entity_exists
 
 if TYPE_CHECKING:
@@ -81,7 +82,7 @@ class TargetWriter:
                                 driver_name,
                                 target_name,
                                 attr_name,
-                                value.strip(),
+                                redact_value(attr_name, value.strip()),
                             )
                             command = f"add_target_attribute {target_name} {attr_name} {value.strip()}"
                             self.sysfs.write_sysfs(
@@ -93,7 +94,7 @@ class TargetWriter:
                                 driver_name,
                                 target_name,
                                 attr_name,
-                                value.strip(),
+                                redact_value(attr_name, value.strip()),
                                 e,
                             )
             else:
@@ -108,7 +109,7 @@ class TargetWriter:
                         "Failed to set %s/%s.%s: %s",
                         driver_name,
                         target_name,
-                        attr_name,
+                        redact_text(attr_name),
                         e,
                     )
 
@@ -164,9 +165,9 @@ class TargetWriter:
             attrs_to_update[attr_name] = desired_value
             self.logger.debug(
                 "Target attribute '%s' needs update: current='%s' -> desired='%s'",
-                attr_name,
-                current_value,
-                desired_value,
+                redact_text(attr_name),
+                redact_value(attr_name, current_value),
+                redact_value(attr_name, desired_value),
             )
 
         # Find mgmt-managed attributes that need to be removed
@@ -182,7 +183,7 @@ class TargetWriter:
                 self.logger.debug(
                     "Target mgmt attribute '%s' needs removal: current='%s' -> not in desired",
                     attr_name,
-                    current_val,
+                    redact_value(attr_name, current_val),
                 )
 
         # Remove mgmt attributes that should no longer exist
@@ -293,7 +294,7 @@ class TargetWriter:
                         driver_name,
                         target_name,
                         attr_name,
-                        value,
+                        redact_value(attr_name, value),
                     )
                 except SCSTError as e:
                     # Log warning but continue - might not exist or already removed
@@ -302,7 +303,7 @@ class TargetWriter:
                         driver_name,
                         target_name,
                         attr_name,
-                        value,
+                        redact_value(attr_name, value),
                         e,
                     )
         except (OSError, IOError) as e:
@@ -1571,8 +1572,8 @@ class TargetWriter:
                                 self.logger.debug(
                                     "Set driver attribute %s.%s = %s",
                                     driver_name,
-                                    attr_name,
-                                    attr_value,
+                                    redact_text(attr_name),
+                                    redact_value(attr_name, attr_value),
                                 )
                         else:
                             # Fallback: attempt write even if path validation failed
@@ -1582,14 +1583,14 @@ class TargetWriter:
                             self.logger.debug(
                                 "Set driver attribute %s.%s = %s",
                                 driver_name,
-                                attr_name,
-                                attr_value,
+                                redact_text(attr_name),
+                                redact_value(attr_name, attr_value),
                             )
                     except SCSTError as e:
                         self.logger.warning(
                             "Failed to set driver attribute %s.%s: %s",
                             driver_name,
-                            attr_name,
+                            redact_text(attr_name),
                             e,
                         )
 
@@ -1857,14 +1858,14 @@ class TargetWriter:
                     "Removed driver mgmt attribute %s.%s = %s",
                     driver_name,
                     attr_name,
-                    value,
+                    redact_value(attr_name, value),
                 )
             except SCSTError as e:
                 self.logger.warning(
                     "Failed to remove driver mgmt attribute %s.%s=%s: %s",
                     driver_name,
                     attr_name,
-                    value,
+                    redact_value(attr_name, value),
                     e,
                 )
 
@@ -1877,14 +1878,14 @@ class TargetWriter:
                     "Added driver mgmt attribute %s.%s = %s",
                     driver_name,
                     attr_name,
-                    value,
+                    redact_value(attr_name, value),
                 )
             except SCSTError as e:
                 self.logger.warning(
                     "Failed to add driver mgmt attribute %s.%s=%s: %s",
                     driver_name,
                     attr_name,
-                    value,
+                    redact_value(attr_name, value),
                     e,
                 )
 
