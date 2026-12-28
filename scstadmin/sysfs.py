@@ -111,7 +111,7 @@ class SCSTSysfs:
             return True
 
         except PermissionError:
-            raise SCSTError(f"Permission denied writing to {redact_text(path)}")
+            raise SCSTError(f"Permission denied writing to {redact_text(path)}") from None
         except OSError as e:
             if (
                 e.errno == SCSTConstants.EAGAIN_ERRNO
@@ -119,7 +119,7 @@ class SCSTSysfs:
                 if check_result:
                     return self._wait_for_completion()
                 return True
-            raise SCSTError(f"Error writing to {redact_text(path)}: {redact_text(str(e))}")
+            raise SCSTError(f"Error writing to {redact_text(path)}: {redact_text(str(e))}") from None
 
     def read_sysfs(self, path: str) -> str:
         """Read data from a sysfs file with error handling.
