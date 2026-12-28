@@ -3,6 +3,7 @@ Tests for redaction of iSCSI CHAP credentials from log output.
 """
 
 import logging
+import traceback
 
 import pytest
 
@@ -136,4 +137,5 @@ def test_write_sysfs_error_redacts_path(tmp_path, caplog):
             SCSTSysfs().write_sysfs(str(path), "1", check_result=False)
     assert "IncomingUser **REDACTED**" in str(e.value)
     assert "secret123" not in str(e.value)
+    assert "secret123" not in "".join(traceback.format_exception(e.value))
     assert "secret123" not in caplog.text
